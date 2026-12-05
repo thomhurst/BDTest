@@ -21,7 +21,7 @@ The mechanics this loop defers to:
 | PR review lifecycle | [draft-review.md](draft-review.md) and [Draft reviews](#draft-reviews) below |
 | Validation | `AGENTS.md` § Commands and § Conventions, and [Implement and ship](#implement-and-ship) below |
 
-Lock owner variable: `BDTEST_AGENT_LOCK_OWNER_ID` (read by `scripts/AgentLocks.ps1` after `-OwnerId`, before `CODEX_THREAD_ID`).
+Lock owner variable: `BDTEST_AGENT_LOCK_OWNER_ID` (read by `scripts/AgentLocks.ps1` after `-OwnerId`, before `CODEX_THREAD_ID` and `CLAUDE_CODE_SESSION_ID`).
 
 ## Owner-reserved decisions
 
@@ -31,7 +31,7 @@ Major dependency updates (`major-update`) are reviewed and merged by hand ([depe
 
 Apply the dependency PR rule above before choosing repair work: such a PR may need closure and a linked replacement instead of a fix. After a fix push, allow a bot review/CI cycle before considering merge in a later iteration. Use commentary while active.
 
-`scripts/Start-IssuePrLoop.ps1` ranks claimable issues by how many they block, then by fewest comments. It reads no `priority:*` or `ci` label, so the tier order in [pick-an-issue.md](pick-an-issue.md) applies only when you choose an issue yourself.
+The driver applies the priority tiers and within-tier order in [pick-an-issue.md](pick-an-issue.md).
 
 ## Draft reviews
 
