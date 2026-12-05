@@ -1097,6 +1097,9 @@ while (-not (Test-StopRequested $stopFile $startedUtc)) {
             Save-TriageAudits $item.Items $result
         }
     }
+    catch {
+        Write-Warning "Could not save triage progress. The next survey will retry unrecorded items. $($_.Exception.Message)"
+    }
     finally {
         if ($item.Kind -ne 'recovery') {
             $status = Invoke-Locks @('status', '-LockName', $item.LockName)
