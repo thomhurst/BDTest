@@ -11,7 +11,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="CompareNETObjects" Version="4.84.0" />
+        <PackageReference Include="CompareNETObjects" Version="4.85.0" />
         <PackageReference Include="TUnit" Version="1.78.0" />
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
