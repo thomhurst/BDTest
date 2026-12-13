@@ -24,6 +24,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][int]$Pr,
+    [ValidatePattern('^[A-F0-9]{64}$')][string]$ReviewedSnapshot,
     [string]$Repo
 )
 
@@ -37,11 +38,41 @@ function Fail([string]$reason) {
 $repoArgs = @()
 if ($Repo) { $repoArgs = @('--repo', $Repo) }
 
+# Only use after all required reviewers approved and all findings were dispositioned.
+if ($ReviewedSnapshot) {
+    $inspection = & (Join-Path $PSScriptRoot 'Read-PrFeedback.ps1') -Pr $Pr -Repo $Repo -PassThru
+    $draft = $inspection.View
+    if ($inspection.Snapshot -cne $ReviewedSnapshot -or -not $draft.isDraft -or $draft.mergeable -ne 'MERGEABLE') {
+        Fail 'draft or feedback changed, inspect again'
+    }
+    if ($inspection.Threads | Where-Object { $_.isResolved -isnot [bool] -or -not $_.isResolved }) { Fail 'unresolved feedback' }
+    # CI can start only after promotion. An explicitly empty rollup is valid on a draft.
+    if ($draft.statusCheckRollup -isnot [array]) { Fail 'cannot verify draft check inventory' }
+    if ($draft.statusCheckRollup.Count) {
+        $checks = @(gh pr checks $Pr @repoArgs --json name,state | ConvertFrom-Json)
+        if ($LASTEXITCODE -notin 0,8 -or -not $checks.Count -or
+            ($checks | Where-Object { $_.state -notin 'SUCCESS','SKIPPED','NEUTRAL','IN_PROGRESS','PENDING','QUEUED','WAITING','REQUESTED','EXPECTED' })) {
+            Fail 'cannot verify draft checks'
+        }
+    }
+    gh pr ready $Pr @repoArgs
+    if ($LASTEXITCODE -ne 0) { Fail 'could not mark ready' }
+    $ready = gh pr view $Pr @repoArgs --json headRefOid,isDraft | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or $ready.headRefOid -notmatch '^[a-f0-9]{40}$' -or $ready.isDraft -isnot [bool] -or $ready.isDraft) { Fail 'cannot verify promotion' }
+    if ($ready.headRefOid -cne $draft.headRefOid) {
+        gh pr ready $Pr @repoArgs --undo
+        if ($LASTEXITCODE -ne 0) { Fail 'head changed and draft restoration failed' }
+        Fail 'head changed, restored draft'
+    }
+}
+
+
 # Capture the head before the gate. --match-head-commit makes GitHub refuse to arm when
 # a push raced the gate, so an unreviewed head can never be armed.
 $head = gh pr view $Pr @repoArgs --json headRefOid --jq '.headRefOid' 2>$null
 if ($LASTEXITCODE -ne 0 -or -not $head) { Fail "could not read PR head (exit $LASTEXITCODE)" }
 $head = ([string]$head).Trim()
+if ($ReviewedSnapshot -and $head -cne $draft.headRefOid) { Fail 'head moved before arming' }
 if ($head -notmatch '^[0-9a-f]{40}$') { Fail "PR head '$head' is not a commit SHA" }
 
 $gateArgs = @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'Assert-PrGreen.ps1'), '-Pr', $Pr, '-ForAutoMerge', '-Json')

@@ -1,5 +1,7 @@
 # BDTest
 
+Under the PR lock run `pwsh scripts/Read-PrFeedback.ps1 -Pr <N>` for paginated review bodies, inline comments, PR conversation, thread state and the head. A failed read leaves inspection incomplete. Read every finding and apply this repository’s reviewer, evidence and disposition rules. A snapshot identifies feedback and conveys no approval.
+
 Follow the root [AGENTS.md](../../../../AGENTS.md), `Directory.Build.props`, and the conventions of the surrounding code. See [BUILDING.md](../../../../BUILDING.md) and the [contributor guide](../../../../docs/docs/contributing.md) for maintained build and packaging guidance.
 
 - Preserve each project's actual `TargetFramework`/`TargetFrameworks`; runtime packages have package-specific targets (see [supported targets](../../../../docs/docs/getting-started/installation.md#supported-targets)). Treat shipped libraries' public types as a shipped contract. Example, sample report-server, pipeline, and test projects have no compatibility contract. Package selection uses evaluated Release `IsPackable`; follow the [package opt-in and verification guidance](../../../../BUILDING.md#package-selection-and-naming-858) when adding a shipped project.
