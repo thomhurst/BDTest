@@ -27,6 +27,9 @@ jobs:
     # Skip draft PRs before allocating a runner.
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: macos-latest
+    permissions:
+      contents: read
+      pull-requests: write # TUnit publishes its HTML report to the pull request
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
@@ -37,6 +40,8 @@ jobs:
           dotnet-version: 10.0.402
       # Exercise Darwin's native lock-contention error, including separate processes.
       - name: Verify file-system storage on macOS
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet run --project BDTest.Tests/BDTest.Tests.csproj -c Release -- --treenode-filter "/*/*/FileSystemReportStoreTests/*"
 
   modularpipeline:
@@ -47,6 +52,7 @@ jobs:
       contents: read
       # Exchanged by NuGet/login for a short-lived nuget.org API key (trusted publishing).
       id-token: write
+      pull-requests: write # TUnit publishes its HTML report to the pull request
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -95,6 +101,7 @@ jobs:
         run: dotnet run -c Release
         working-directory: "BDTest.Pipeline"
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOTNET_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Development' }}
           NuGet__ApiKey: ${{ steps.login.outputs.NUGET_API_KEY }}
           PUBLISH_PACKAGES: ${{ github.event.inputs.publish-packages }}
